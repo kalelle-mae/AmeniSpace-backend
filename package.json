@@ -1,0 +1,25 @@
+{
+  "name": "amenispace-backend",
+  "version": "1.0.0",
+  "description": "AmeniSpace is a centralized, multi-property web-based platform designed to simplify and manage amenity reservations across various establishments such as condominiums, resorts, hotels, and subdivisions. Within a single system, each property maintains its own independent amenities, operating hours, pricing, and reservation rules. The platform operates using three primary user roles: a Superadmin who oversees the entire system and registered organizations, Admins who manage property-specific details and booking requests, and Users (including residents and guests) who can browse amenities, check availability, and submit or monitor reservation requests online.",
+  "homepage": "https://github.com/kalelle-mae/AmeniSpace-backend#readme",
+  "bugs": {
+    "url": "https://github.com/kalelle-mae/AmeniSpace-backend/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kalelle-mae/AmeniSpace-backend.git"
+  },
+  "license": "ISC",
+  "author": "kal",
+  "type": "commonjs",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start":"node index.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "express": "^5.3.0"
+  }
+}
