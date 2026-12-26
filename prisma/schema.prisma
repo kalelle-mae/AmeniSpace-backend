@@ -1,3 +1,5 @@
+// AmeniSpace Database Schema
+
 generator client {
   provider = "prisma-client-js"
 }
@@ -5,4 +7,233 @@ generator client {
 datasource db {
   provider = "mysql"
   url      = env("DATABASE_URL")
+}
+
+model User {
+  user_id             BigInt       @id @default(autoincrement()) @db.UnsignedBigInt
+  first_name          String       @db.VarChar(80)
+  last_name           String       @db.VarChar(80)
+  email               String       @unique @db.VarChar(255)
+  password_hash       String?      @db.VarChar(255)
+  platform_role       String?      @db.VarChar(20)
+  account_status      String       @default("pending") @db.VarChar(20)
+  email_verified_at   DateTime?
+  created_at          DateTime     @default(now())
+  updated_at          DateTime     @updatedAt
+
+  property_users                PropertyUser[]
+  amenity_schedules_created     AmenitySchedule[]
+  reservations                  ReservationRequest[]    @relation("UserReservations")
+  reviewed_reservations         ReservationRequest[]    @relation("ReviewerReservations")
+  reservation_status_histories  ReservationStatusHistory[]
+  notifications                 Notification[]
+
+  @@map("users")
+}
+
+model Organization {
+  organization_id   BigInt     @id @default(autoincrement()) @db.UnsignedBigInt
+  organization_name String     @db.VarChar(150)
+  organization_type String     @db.VarChar(60)
+  email             String?    @db.VarChar(255)
+  contact_number    String?    @db.VarChar(30)
+  status            String     @default("pending") @db.VarChar(20)
+  created_at        DateTime   @default(now())
+  updated_at        DateTime   @updatedAt
+
+  properties        Property[]
+
+  @@map("organizations")
+}
+
+model Property {
+  property_id      BigInt        @id @default(autoincrement()) @db.UnsignedBigInt
+  organization_id  BigInt        @db.UnsignedBigInt
+  property_name    String        @db.VarChar(150)
+  property_type    String        @db.VarChar(60)
+  description      String?       @db.Text
+  address_line     String        @db.VarChar(255)
+  city             String        @db.VarChar(100)
+  province         String?       @db.VarChar(100)
+  postal_code      String?       @db.VarChar(20)
+  country          String        @db.VarChar(100)
+  contact_email    String?       @db.VarChar(255)
+  contact_number   String?       @db.VarChar(30)
+  timezone         String        @default("Asia/Manila") @db.VarChar(60)
+  status           String        @default("active") @db.VarChar(20)
+  created_at       DateTime      @default(now())
+  updated_at       DateTime      @updatedAt
+
+  organization     Organization  @relation(fields: [organization_id], references: [organization_id])
+  property_users   PropertyUser[]
+  amenities        Amenity[]
+
+  reservation_requests  ReservationRequest[]
+  notifications         Notification[]
+
+  @@map("properties")
+
+}
+
+model PropertyUser {
+  property_user_id      BigInt     @id @default(autoincrement()) @db.UnsignedBigInt
+  property_id           BigInt     @db.UnsignedBigInt
+  user_id               BigInt     @db.UnsignedBigInt
+  role                  String     @db.VarChar(20)
+  unit_no               String?    @db.VarChar(50)
+  building              String?    @db.VarChar(100)
+  membership_reference  String?    @db.VarChar(100)
+  status                String     @default("pending") @db.VarChar(20)
+  valid_from            DateTime?  @db.Date
+  valid_until           DateTime?  @db.Date
+  created_at            DateTime   @default(now())
+  updated_at            DateTime   @updatedAt
+
+  property              Property   @relation(fields: [property_id], references: [property_id])
+  user                  User       @relation(fields: [user_id], references: [user_id])
+
+  @@unique([property_id, user_id])
+  @@map("property_users")
+}
+
+model Amenity {
+  amenity_id        BigInt     @id @default(autoincrement()) @db.UnsignedBigInt
+  property_id       BigInt     @db.UnsignedBigInt
+  amenity_name      String     @db.VarChar(120)
+  category          String?    @db.VarChar(80)
+  description       String?    @db.Text
+  image_url         String?    @db.VarChar(500)
+  default_capacity  Int?       @db.UnsignedInt
+  status            String     @default("available") @db.VarChar(20)
+  created_at        DateTime   @default(now())
+  updated_at        DateTime   @updatedAt
+
+  property          Property   @relation(fields: [property_id], references: [property_id])
+  amenity_rules     AmenityRule[]
+  amenity_pricing   AmenityPricing[]
+  amenity_schedules AmenitySchedule[]
+  reservation_requests  ReservationRequest[]
+
+  @@unique([amenity_id, property_id])
+  @@map("amenities")
+}
+
+model AmenityRule {
+  rule_id                   BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  amenity_id                BigInt    @db.UnsignedBigInt
+  operating_start           String?   @db.VarChar(10)
+  operating_end             String?   @db.VarChar(10)
+  max_capacity              Int?      @db.UnsignedInt
+  min_duration_minutes      Int?      @db.UnsignedInt
+  max_duration_minutes      Int?      @db.UnsignedInt
+  advance_booking_days      Int?      @db.UnsignedInt
+  cancellation_cutoff_hours Int?      @db.UnsignedInt
+  allow_non_residents       Boolean   @default(false)
+  require_sponsor           Boolean   @default(false)
+  rules_description         String?   @db.Text
+  effective_from            DateTime? @db.Date
+  effective_until           DateTime? @db.Date
+  created_at                DateTime  @default(now())
+
+  amenity                   Amenity   @relation(fields: [amenity_id], references: [amenity_id])
+
+  @@map("amenity_rules")
+}
+
+model AmenityPricing {
+  pricing_id      BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  amenity_id      BigInt    @db.UnsignedBigInt
+  min_people      Int?      @db.UnsignedInt
+  max_people      Int?      @db.UnsignedInt
+  price           Decimal   @db.Decimal(10, 2)
+  currency_code   String    @default("PHP") @db.Char(3)
+  pricing_unit    String    @db.VarChar(20)
+  effective_from  DateTime? @db.Date
+  effective_until DateTime? @db.Date
+  created_at      DateTime  @default(now())
+
+  amenity         Amenity   @relation(fields: [amenity_id], references: [amenity_id])
+
+  @@map("amenity_pricing")
+}
+
+model AmenitySchedule {
+  schedule_id    BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  amenity_id     BigInt    @db.UnsignedBigInt
+  schedule_date  DateTime  @db.Date
+  start_time     String?   @db.VarChar(10)
+  end_time       String?   @db.VarChar(10)
+  reason         String?   @db.VarChar(255)
+  status         String    @default("blocked") @db.VarChar(20)
+  created_by     BigInt?   @db.UnsignedBigInt
+  created_at     DateTime  @default(now())
+
+  amenity        Amenity   @relation(fields: [amenity_id], references: [amenity_id])
+  creator        User?     @relation(fields: [created_by], references: [user_id])
+
+  @@map("amenity_schedules")
+}
+
+model ReservationRequest {
+  reservation_id        BigInt        @id @default(autoincrement()) @db.UnsignedBigInt
+  property_id           BigInt        @db.UnsignedBigInt
+  amenity_id            BigInt        @db.UnsignedBigInt
+  user_id               BigInt        @db.UnsignedBigInt
+  reservation_date      DateTime      @db.Date
+  start_time            String        @db.VarChar(10)
+  end_time              String        @db.VarChar(10)
+  number_of_people      Int           @db.UnsignedInt
+  total_amount          Decimal       @default(0.00) @db.Decimal(10, 2)
+  currency_code         String        @default("PHP") @db.Char(3)
+  status                String        @default("pending") @db.VarChar(30)
+  request_notes         String?       @db.Text
+  admin_remarks         String?       @db.Text
+  reviewed_by           BigInt?       @db.UnsignedBigInt
+  reviewed_at           DateTime?
+  supervising_member_id BigInt?       @db.UnsignedBigInt
+  created_at            DateTime      @default(now())
+  updated_at            DateTime      @updatedAt
+
+  property              Property      @relation(fields: [property_id], references: [property_id])
+  amenity               Amenity       @relation(fields: [amenity_id], references: [amenity_id])
+  user                  User          @relation("UserReservations", fields: [user_id], references: [user_id])
+  reviewer              User?         @relation("ReviewerReservations", fields: [reviewed_by], references: [user_id])
+  status_history        ReservationStatusHistory[]
+  notifications         Notification[]
+
+  @@map("reservation_requests")
+}
+
+model ReservationStatusHistory {
+  history_id       BigInt              @id @default(autoincrement()) @db.UnsignedBigInt
+  reservation_id   BigInt              @db.UnsignedBigInt
+  changed_by       BigInt?             @db.UnsignedBigInt
+  previous_status  String?             @db.VarChar(40)
+  new_status       String              @db.VarChar(40)
+  remarks          String?             @db.Text
+  created_at       DateTime            @default(now())
+
+  reservation      ReservationRequest  @relation(fields: [reservation_id], references: [reservation_id])
+  changed_by_user  User?               @relation(fields: [changed_by], references: [user_id])
+
+  @@map("reservation_status_history")
+}
+
+model Notification {
+  notification_id    BigInt              @id @default(autoincrement()) @db.UnsignedBigInt
+  user_id            BigInt              @db.UnsignedBigInt
+  property_id        BigInt?             @db.UnsignedBigInt
+  reservation_id     BigInt?             @db.UnsignedBigInt
+  title              String              @db.VarChar(150)
+  message            String              @db.Text
+  notification_type  String?             @db.VarChar(50)
+  is_read            Boolean             @default(false)
+  created_at         DateTime            @default(now())
+  read_at            DateTime?
+
+  user               User                @relation(fields: [user_id], references: [user_id])
+  property           Property?           @relation(fields: [property_id], references: [property_id])
+  reservation        ReservationRequest? @relation(fields: [reservation_id], references: [reservation_id])
+
+  @@map("notifications")
 }
