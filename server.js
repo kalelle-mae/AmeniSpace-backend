@@ -1,11 +1,22 @@
+require('dotenv').config();
 const express = require('express');
-const app = express();
-const PORT = 3000;
+const connectDB = require('./src/config/database');
 
+const app = express();
+const PORT = process.env.PORT || 5000;
+
+// Connect to database
+connectDB();
+
+// Middleware
+app.use(express.json());
+
+// Routes
 app.get('/', (req, res) => {
-    req.send('Hello World!');
+  res.json({ message: 'AmeniSpace API is running' });
 });
 
+// Start server
 app.listen(PORT, () => {
-    console.log(`Server is running on https://localhost:$(PORT)`);
+  console.log(`Server running on port ${PORT}`);
 });
